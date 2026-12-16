@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Time Trainer - Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4D96FF; --secondary: #FF6B6B; --success: #6BCB77;
+            --past-bg: #E8F5E9; --to-bg: #FFEBEE; --bg: #F0F7FF; --text: #2D3436;
+        }
+
+        * { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Lexend', sans-serif; 
+            background: var(--bg); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            margin: 0; 
+            padding: 10px 10px 40px 10px; /* Увеличен нижний отступ */
+            touch-action: none; 
+            min-height: 100vh;
+            overflow-y: auto; /* Разрешаем прокрутку, если не влезает */
+        }
+        
+        .menu { 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; 
+            width: 100%; max-width: 800px; margin-bottom: 10px; 
+        }
+        
+        button { 
+            padding: 12px 5px; font-size: 14px; font-family: 'Fredoka One', cursive; 
+            border: none; border-radius: 15px; cursor: pointer; 
+            box-shadow: 0 4px #ccc; transition: 0.1s; 
+        }
+        button:active { transform: translateY(2px); box-shadow: 0 2px #ccc; }
+        .btn-mode { background: white; color: var(--primary); border: 2px solid var(--primary); }
+        .btn-mode.active { background: var(--primary); color: white; }
+
+        .container { 
+            background: white; 
+            padding: 20px 20px 40px 20px; /* Больше отступа снизу внутри */
+            border-radius: 50px; 
+            box-shadow: 0 15px 50px rgba(0,0,0,0.05); 
+            display: flex; flex-direction: column; align-items: center; 
+            width: 95%; max-width: 800px; 
+            margin-bottom: 20px;
+        }
+        
+        #task-box { 
+            background: #FFF9E3; width: 100%; padding: 15px; border-radius: 20px; 
+            margin-bottom: 15px; text-align: center; border: 3px dashed #FFD93D; 
+            min-height: 70px; display: flex; align-items: center; justify-content: center; 
+            font-weight: 600; font-size: 22px; color: #D35400; 
+        }
+
+        #clock-svg { 
+            width: 100%; height: auto; max-height: 500px; 
+            overflow: visible; cursor: crosshair;
+        }
+
+        .hand { stroke-linecap: round; pointer-events: none; }
+        #hour-hand { stroke: #2D3436; stroke-width: 14; }
+        #minute-hand { stroke: var(--secondary); stroke-width: 10; }
+        
+        .hand-tip { pointer-events: none; stroke: white; stroke-width: 2; }
+        #hour-tip { fill: #2D3436; }
+        #minute-tip { fill: var(--secondary); }
+
+        .labels text { font-size: 15px; font-weight: 700; fill: #777; pointer-events: none; }
+        .hour-numbers text { font-size: 38px; font-family: 'Fredoka One', cursive; fill: var(--primary); pointer-events: none; }
+
+        .digital-area { display: flex; flex-direction: column; align-items: center; margin: 10px 0; }
+        #digital-display { font-family: 'Fredoka One', cursive; font-size: 75px; color: var(--primary); line-height: 1; margin-bottom: 10px;}
+        
+        .dig-controls { display: flex; gap: 30px; margin-top: 5px; }
+        .arrow-btn { background: #eee; padding: 10px 35px; font-size: 30px; box-shadow: 0 5px #bbb; border-radius: 15px; }
+
+        #feedback { font-weight: bold; font-size: 22px; margin: 10px 0; height: 30px; }
+        .btn-check { background: var(--success); color: white; width: 240px; font-size: 20px; padding: 12px; margin-top: 10px;}
+        .btn-random { background: var(--secondary); color: white; margin-top: 15px; font-size: 18px; padding: 12px 45px; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="menu">
+        <button class="btn-mode active" onclick="setMode(1)">Learning</button>
+        <button class="btn-mode" onclick="setMode(2)">Practice</button>
+        <button class="btn-mode" onclick="setMode(3)">Digital</button>
+        <button class="btn-mode" onclick="setMode(4)">Words ➔ Clock</button>
+        <button class="btn-mode" onclick="setMode(5)">Digital ➔ Clock</button>
+        <button class="btn-mode" onclick="setMode(6)">Clock ➔ Digital</button>
+    </div>
+
+    <div class="container">
+        <div id="task-box" class="hidden">Task text here</div>
+
+        <svg id="clock-svg" viewBox="0 0 600 600">
+            <path id="past-half" d="M 300,120 A 180,180 0 0,1 300,480 L 300,300 Z" fill="var(--past-bg)" />
+            <path id="to-half" d="M 300,480 A 180,180 0 0,1 300,120 L 300,300 Z" fill="var(--to-bg)" />
+            <circle cx="300" cy="300" r="180" fill="none" stroke="#333" stroke-width="10"/>
+            
+            <g id="full-labels" class="labels">
+                <text x="300" y="40" text-anchor="middle">O'CLOCK</text>
+                <text x="300" y="580" text-anchor="middle">HALF PAST</text>
+                <text x="520" y="306" text-anchor="start">QUARTER PAST</text>
+                <text x="80" y="306" text-anchor="end">QUARTER TO</text>
+                <text x="460" y="120" text-anchor="middle">5 past</text><text x="540" y="210" text-anchor="middle">10 past</text>
+                <text x="540" y="410" text-anchor="middle">20 past</text><text x="460" y="500" text-anchor="middle">25 past</text>
+                <text x="140" y="500" text-anchor="middle">25 to</text><text x="60" y="410" text-anchor="middle">20 to</text>
+                <text x="60" y="210" text-anchor="middle">10 to</text><text x="140" y="120" text-anchor="middle">5 to</text>
+            </g>
+
+            <g id="hour-numbers" class="hour-numbers"></g>
+
+            <g id="hour-group">
+                <line id="hour-hand" class="hand" x1="300" y1="300" x2="300" y2="200" />
+                <circle id="hour-tip" class="hand-tip" cx="300" cy="200" r="10" />
+            </g>
+
+            <g id="minute-group">
+                <line id="minute-hand" class="hand" x1="300" y1="300" x2="300" y2="140" />
+                <circle id="minute-tip" class="hand-tip" cx="300" cy="140" r="12" />
+            </g>
+            
+            <circle cx="300" cy="300" r="15" fill="#2D3436" />
+        </svg>
+
+        <div class="digital-area" id="digital-area">
+            <div id="digital-display">12:00</div>
+            <div id="dig-controls" class="dig-controls hidden">
+                <div style="display:flex; flex-direction:column; gap:10px">
+                    <button class="arrow-btn" onclick="changeDigital(1,0)">▲</button>
+                    <button class="arrow-btn" onclick="changeDigital(-1,0)">▼</button>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px">
+                    <button class="arrow-btn" onclick="changeDigital(0,5)">▲</button>
+                    <button class="arrow-btn" onclick="changeDigital(0,-5)">▼</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="feedback"></div>
+        <button id="check-btn" class="btn-check hidden" onclick="checkAnswer()">CHECK</button>
+        <button id="random-btn" class="btn-random" onclick="randomize()">RANDOM TIME</button>
+    </div>
+
+    <script>
+        let totalMinutes = 720; 
+        let targetMinutes = 720;
+        let mode = 1;
+        let isDragging = false;
+        let activeHand = null;
+        let lastMins = 0;
+
+        const numWords = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+        const minWords = { 5: "five", 10: "ten", 15: "quarter", 20: "twenty", 25: "twenty-five", 30: "half" };
+
+        const numGroup = document.getElementById('hour-numbers');
+        for (let i = 1; i <= 12; i++) {
+            const angle = (i * 30) * Math.PI / 180;
+            const x = 300 + 140 * Math.sin(angle);
+            const y = 300 - 140 * Math.cos(angle);
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute("x", x); text.setAttribute("y", y + 13);
+            text.setAttribute("text-anchor", "middle");
+            text.textContent = i;
+            numGroup.appendChild(text);
+        }
+
+        function setMode(m) {
+            mode = m;
+            document.querySelectorAll('.btn-mode').forEach((b, i) => b.classList.toggle('active', i+1 === m));
+            document.getElementById('task-box').classList.add('hidden');
+            document.getElementById('check-btn').classList.add('hidden');
+            document.getElementById('dig-controls').classList.add('hidden');
+            document.getElementById('digital-area').classList.add('hidden');
+            document.getElementById('full-labels').style.visibility = (m === 1) ? 'visible' : 'hidden';
+            document.getElementById('past-half').style.display = (m === 1) ? 'block' : 'none';
+            document.getElementById('to-half').style.display = (m === 1) ? 'block' : 'none';
+            document.getElementById('clock-svg').classList.remove('hidden');
+            document.getElementById('random-btn').classList.remove('hidden');
+            document.getElementById('feedback').innerText = "";
+            updateUI();
+            if (m >= 4) startExercise();
+        }
+
+        function updateUI() {
+            let clockTime = (mode === 6) ? targetMinutes : totalMinutes;
+            let displayTime = totalMinutes;
+
+            const hDeg = (clockTime % 720) * 0.5;
+            const mDeg = (clockTime % 60) * 6;
+
+            document.getElementById('hour-group').setAttribute('transform', `rotate(${hDeg} 300 300)`);
+            document.getElementById('minute-group').setAttribute('transform', `rotate(${mDeg} 300 300)`);
+            
+            const dispH = Math.floor(displayTime / 60) % 12 || 12;
+            const dispM = displayTime % 60;
+            document.getElementById('digital-display').textContent = `${dispH.toString().padStart(2, '0')}:${dispM.toString().padStart(2, '0')}`;
+            
+            if (mode === 3 || mode === 6) document.getElementById('digital-area').classList.remove('hidden');
+        }
+
+        function randomize() {
+            totalMinutes = (Math.floor(Math.random() * 12) * 60) + (Math.floor(Math.random() * 12) * 5);
+            updateUI();
+        }
+
+        function startExercise() {
+            document.getElementById('task-box').classList.remove('hidden');
+            document.getElementById('check-btn').classList.remove('hidden');
+            document.getElementById('random-btn').classList.add('hidden');
+            document.getElementById('feedback').innerText = "";
+            
+            targetMinutes = (Math.floor(Math.random() * 12) * 60) + (Math.floor(Math.random() * 12) * 5);
+            totalMinutes = 720; 
+
+            if (mode === 4) {
+                const h = Math.floor(targetMinutes / 60) % 12 || 12;
+                const m = targetMinutes % 60;
+                document.getElementById('task-box').innerText = timeToWordsFull(h, m);
+            } else if (mode === 5) {
+                const h = Math.floor(targetMinutes / 60) % 12 || 12;
+                const m = targetMinutes % 60;
+                document.getElementById('task-box').innerText = `Set the clock to: ${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+            } else if (mode === 6) {
+                document.getElementById('task-box').innerText = "Match the digital time to the clock!";
+                document.getElementById('dig-controls').classList.remove('hidden');
+                do {
+                    totalMinutes = (Math.floor(Math.random() * 12) * 60) + (Math.floor(Math.random() * 12) * 5);
+                } while ((totalMinutes % 720) === (targetMinutes % 720));
+            }
+            updateUI();
+        }
+
+        function changeDigital(h, m) {
+            let hours = Math.floor(totalMinutes / 60);
+            let mins = totalMinutes % 60;
+            hours = (hours + h + 11) % 12 + 1;
+            mins = (mins + m + 60) % 60;
+            totalMinutes = (hours === 12 ? 0 : hours) * 60 + mins;
+            if (totalMinutes === 0) totalMinutes = 720;
+            updateUI();
+        }
+
+        function checkAnswer() {
+            const fb = document.getElementById('feedback');
+            if ((totalMinutes % 720) === (targetMinutes % 720)) {
+                fb.innerHTML = "<span style='color:green'>Correct! Well done!</span>";
+                setTimeout(startExercise, 2000);
+            } else { fb.innerHTML = "<span style='color:red'>Try again!</span>"; }
+        }
+
+        function timeToWordsFull(h, m) {
+            let res = "It's ";
+            if (m === 0) return res + numWords[h] + " o'clock";
+            if (m <= 30) res += minWords[m] + " past " + numWords[h];
+            else res += minWords[60 - m] + " to " + numWords[(h % 12) + 1];
+            return res.charAt(0).toUpperCase() + res.slice(1);
+        }
+
+        function getMouseAngle(e) {
+            const rect = document.getElementById('clock-svg').getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const x = clientX - (rect.left + rect.width / 2);
+            const y = clientY - (rect.top + rect.height / 2);
+            let angle = Math.atan2(y, x) * 180 / Math.PI + 90;
+            if (angle < 0) angle += 360;
+            return { angle, dist: Math.sqrt(x*x + y*y) };
+        }
+
+        function onStart(e) {
+            if (mode === 3 || mode === 6) return;
+            const { angle, dist } = getMouseAngle(e);
+            if (dist < 30 || dist > 250) return; 
+            
+            isDragging = true;
+            
+            const hAng = (totalMinutes % 720) * 0.5;
+            const mAng = (totalMinutes % 60) * 6;
+            
+            const diffM = Math.abs(angle - mAng);
+            const diffH = Math.abs(angle - hAng);
+            
+            if (Math.min(diffM, 360-diffM) < Math.min(diffH, 360-diffH)) {
+                activeHand = 'minute';
+            } else {
+                activeHand = 'hour';
+            }
+            lastMins = totalMinutes % 60;
+            onMove(e);
+        }
+
+        function onMove(e) {
+            if (!isDragging) return;
+            const { angle } = getMouseAngle(e);
+
+            if (activeHand === 'minute') {
+                let newMins = Math.round(angle / 6) % 60;
+                if (lastMins > 45 && newMins < 15) totalMinutes += (60 - lastMins + newMins);
+                else if (lastMins < 15 && newMins > 45) totalMinutes -= (60 - newMins + lastMins);
+                else totalMinutes += (newMins - lastMins);
+                lastMins = newMins;
+            } else {
+                let h = Math.round(angle / 30) || 12;
+                totalMinutes = (h % 12) * 60 + (totalMinutes % 60);
+            }
+            if (totalMinutes <= 0) totalMinutes += 720;
+            if (totalMinutes > 720) totalMinutes -= 720;
+            updateUI();
+        }
+
+        const clockSvg = document.getElementById('clock-svg');
+        clockSvg.addEventListener('mousedown', onStart);
+        clockSvg.addEventListener('touchstart', (e) => { onStart(e); e.preventDefault(); }, {passive: false});
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('touchmove', (e) => { onMove(e); e.preventDefault(); }, {passive: false});
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('touchend', () => isDragging = false);
+
+        setMode(1);
+    </script>
+</body>
+</html>
